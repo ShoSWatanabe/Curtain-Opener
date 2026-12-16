@@ -6,6 +6,8 @@ const RX_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
 const TX_UUID = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
 
 let rxCharacteristic: BluetoothRemoteGATTCharacteristic | null = null;
+let bleDevice: BluetoothDevice | null = null;
+let disconnectListener: (() => void) | null = null;
 
 async function connectBLE(
   setStatus: Dispatch<SetStateAction<string>>,
@@ -25,9 +27,22 @@ async function connectBLE(
       optionalServices: [SERVICE_UUID], // Keep this for spec compliance
     });
 
+    bleDevice = device;
+
     // Connect to GATT Server
     const server = await device.gatt?.connect();
     if (!server) throw new Error("Could not connect to GATT server");
+
+    disconnectListener = () => {
+      if (bleDevice !== device) return;
+
+      rxCharacteristic = null;
+      bleDevice = null;
+      disconnectListener = null;
+      setConnected(false);
+      setStatus("Disconnected");
+    };
+    device.addEventListener("gattserverdisconnected", disconnectListener);
 
     const service = await server.getPrimaryService(SERVICE_UUID);
 
@@ -57,7 +72,18 @@ async function connectBLE(
     console.error(error);
     setStatus(`Error: ${(error as Error).message}`);
     setConnected(false);
-    setStatus(`Disconnected`);
+    rxCharacteristic = null;
+    if (bleDevice) {
+      if (disconnectListener) {
+        bleDevice.removeEventListener(
+          "gattserverdisconnected",
+          disconnectListener,
+        );
+      }
+      bleDevice.gatt?.disconnect();
+    }
+    bleDevice = null;
+    disconnectListener = null;
   }
 }
 
@@ -123,4 +149,24 @@ const sendTimer = (
   sendCommand(setStatus, setConnected, `t${formattedTime},${totalSeconds}`);
 };
 
-export { connectBLE, sendCommand, sendTimer };
+const disconnect = (
+  setStatus: Dispatch<SetStateAction<string>>,
+  setConnected: Dispatch<SetStateAction<boolean>>,
+) => {
+  const device = bleDevice;
+  const listener = disconnectListener;
+
+  bleDevice = null;
+  disconnectListener = null;
+  rxCharacteristic = null;
+
+  if (device && listener) {
+    device.removeEventListener("gattserverdisconnected", listener);
+  }
+  device?.gatt?.disconnect();
+
+  setConnected(false);
+  setStatus("Disconnected");
+};
+
+export { connectBLE, sendCommand, sendTimer, disconnect };

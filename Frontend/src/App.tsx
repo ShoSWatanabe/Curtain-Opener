@@ -1,7 +1,7 @@
 /// <reference types="web-bluetooth" />
 import { useState, useEffect } from "react";
 import { ToastContainer } from "react-toastify";
-import { sendCommand, sendTimer, connectBLE } from "./Helper/BLE";
+import { sendCommand, sendTimer, connectBLE, disconnect } from "./Helper/BLE";
 
 import "./App.css";
 import Theme from "./Helper/Theme";
@@ -31,12 +31,15 @@ function App() {
         <div className="p-10 rounded-[3rem] flex flex-col shadow-[0_25px_50px_-12px_rgba(0,0,0,0.3)] w-[min(500px,90vw)] bg-gray-100 dark:bg-gray-700">
           <h2 className="text-[2rem] pb-[1rem]"> ESP32 Curtain Controller</h2>
           {connected ? (
-            <button className="rounded-[1rem] py-2 px-3 bg-[#5d8448] shadow-sm dark:bg-[#4a633e]">
-              Connected
+            <button
+              className="rounded-[1rem] py-2 px-3 bg-[#cc9393] shadow-sm dark:bg-[#664848] cursor-pointer"
+              onClick={() => disconnect(setStatus, setConnected)}
+            >
+              Disconnect
             </button>
           ) : (
             <button
-              className="rounded-[1rem] py-2 px-3 bg-[#84b06d] cursor-pointer hover:shadow-md dark:bg-[#5e7d4d]"
+              className="rounded-[1rem] py-2 px-3 bg-[#84b06d] cursor-pointer hover:shadow-md dark:bg-[#4a633e]"
               onClick={() => connectBLE(setStatus, setConnected)}
             >
               Connect to ESP32
